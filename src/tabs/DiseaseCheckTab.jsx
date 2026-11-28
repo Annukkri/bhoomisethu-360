@@ -201,13 +201,13 @@ function analyzeImagePixels(dataUrl) {
       // Compute deterministic variation (0-5) from image signature so confidence reflects each image
       const variance = Math.round(((rustRatio + darkRatio + greenRatio) * 100) % 6)
 
-      if (rustRatio > 0.14) {
+      if (rustRatio > 0.06 || (rustRatio + darkRatio > 0.12 && rustRatio >= darkRatio)) {
         resolve({ hint: 'rust', confidenceBoost: variance })
-      } else if (darkRatio > 0.16) {
+      } else if (darkRatio > 0.06) {
         resolve({ hint: 'bacterial spot dark', confidenceBoost: variance })
-      } else if (whiteRatio > 0.22) {
+      } else if (whiteRatio > 0.14) {
         resolve({ hint: 'powdery mildew white', confidenceBoost: variance })
-      } else if (yellowRatio > 0.22) {
+      } else if (yellowRatio > 0.15) {
         resolve({ hint: 'yellow stress', confidenceBoost: variance })
       } else if (greenRatio > 0.45) {
         resolve({ hint: 'healthy green', confidenceBoost: variance })
