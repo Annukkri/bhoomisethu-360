@@ -4,6 +4,7 @@ import { STRINGS } from './i18n'
 import { Home, Sprout, Leaf, Cloud, Store, Wallet, Languages, Loader2, AlertTriangle } from 'lucide-react'
 import HomeTab from './tabs/HomeTab'
 import WeatherTab from './tabs/WeatherTab'
+import MarketTab from './tabs/MarketTab'
 import PlaceholderTab from './tabs/PlaceholderTab'
 
 export default function App() {
@@ -92,6 +93,9 @@ export default function App() {
     }
     if (active === 'weather') {
       return <WeatherTab t={t} lang={lang} />
+    }
+    if (active === 'market') {
+      return <MarketTab t={t} />
     }
     const tab = tabs.find((x) => x.id === active)
     return <PlaceholderTab t={t} label={tab.label} icon={tab.icon} />
