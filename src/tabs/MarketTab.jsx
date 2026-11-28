@@ -16,9 +16,43 @@ import {
 import { supabase } from '../lib/supabase'
 
 const FORM_EMPTY = { crop: '', quantity_quintals: '', price_per_quintal: '', village: '', contact_number: '' }
+const NAME_FIELDS = ['crop', 'village']
 
 function normalizePhone(value) {
   return value.replace(/[^+\d]/g, '')
+}
+
+function validateName(value, field) {
+  const name = value.trim()
+  if (name.length < 3) return `${field} must be at least 3 characters.`
+  if (!/^[\p{L}\s]+$/u.test(name)) return `${field} can contain only letters and spaces.`
+
+  const words = name.toLowerCase().match(/\p{L}+/gu) || []
+  for (const word of words) {
+    if (/^(.)\1{2,}$/u.test(word) || (word.length <= 3 && /(.)\1/u.test(word))) {
+      return `Please enter a valid ${field.toLowerCase()}.`
+    }
+
+    if (/^[a-z]+$/i.test(word) && (!/[aeiouy]/i.test(word) || /[aeiouy]{3,}/i.test(word) || /[^aeiouy]{4,}/i.test(word))) {
+      return `Please enter a valid ${field.toLowerCase()}.`
+    }
+  }
+  return ''
+}
+
+function validateField(field, value) {
+  if (NAME_FIELDS.includes(field)) {
+    return validateName(value, field === 'crop' ? 'Crop' : 'Village')
+  }
+  if (field === 'quantity_quintals' || field === 'price_per_quintal') {
+    return Number.isFinite(Number(value)) && Number(value) > 0
+      ? ''
+      : `${field === 'quantity_quintals' ? 'Quantity' : 'Price'} must be greater than 0.`
+  }
+  if (field === 'contact_number' && !/^[6-9]\d{9}$/.test(value)) {
+    return 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.'
+  }
+  return ''
 }
 
 export default function MarketTab({ t }) {
@@ -31,6 +65,7 @@ export default function MarketTab({ t }) {
   const [form, setForm] = useState(FORM_EMPTY)
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState(false)
+  const [validationErrors, setValidationErrors] = useState({})
   const [success, setSuccess] = useState(false)
 
   async function loadListings() {
@@ -71,6 +106,13 @@ export default function MarketTab({ t }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    const errors = Object.fromEntries(
+      Object.entries(form).map(([field, value]) => [field, validateField(field, value)])
+    )
+    setValidationErrors(errors)
+    if (Object.values(errors).some(Boolean)) {
+      return
+    }
     setSubmitting(true)
     setFormError(false)
     const { data, error } = await supabase
@@ -94,6 +136,7 @@ export default function MarketTab({ t }) {
     setListings((prev) => [data, ...prev])
     setSubmitting(false)
     setForm(FORM_EMPTY)
+    setValidationErrors({})
     setFormOpen(false)
     setSuccess(true)
     setTimeout(() => setSuccess(false), 3000)
@@ -223,7 +266,10 @@ export default function MarketTab({ t }) {
 
       {/* Floating sell button */}
       <button
-        onClick={() => setFormOpen(true)}
+        onClick={() => {
+          setValidationErrors({})
+          setFormOpen(true)
+        }}
         className="fixed bottom-24 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[calc(28rem-2rem)] flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-earth-600 text-white font-bold text-sm shadow-lg shadow-earth-600/30 hover:bg-earth-700 active:scale-[0.98] transition z-30"
       >
         <Plus className="w-5 h-5" />
@@ -250,17 +296,26 @@ export default function MarketTab({ t }) {
                 <X className="w-4.5 h-4.5" />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-brand-800 mb-1.5">{t.market.crop}</label>
                 <input
                   type="text"
                   required
                   value={form.crop}
-                  onChange={(e) => setForm({ ...form, crop: e.target.value })}
+                  onChange={(e) => {
+                    const crop = e.target.value.replace(/[^\p{L}\s]/gu, '')
+                    setForm({ ...form, crop })
+                    if (validationErrors.crop) {
+                      setValidationErrors((prev) => ({ ...prev, crop: validateField('crop', crop) }))
+                    }
+                  }}
                   placeholder={t.market.cropPlaceholder}
+                  aria-invalid={Boolean(validationErrors.crop)}
+                  aria-describedby={validationErrors.crop ? 'market-crop-error' : undefined}
                   className="w-full px-4 py-3 rounded-2xl bg-brand-50 border border-brand-100 text-sm text-brand-900 placeholder:text-brand-800/40 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400 transition"
                 />
+                {validationErrors.crop && <p id="market-crop-error" className="mt-1 text-xs font-medium text-red-600">{validationErrors.crop}</p>}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -271,9 +326,21 @@ export default function MarketTab({ t }) {
                     min="0.01"
                     step="0.01"
                     value={form.quantity_quintals}
-                    onChange={(e) => setForm({ ...form, quantity_quintals: e.target.value })}
+                    onChange={(e) => {
+                      const quantity_quintals = e.target.value
+                      setForm({ ...form, quantity_quintals })
+                      if (validationErrors.quantity_quintals) {
+                        setValidationErrors((prev) => ({
+                          ...prev,
+                          quantity_quintals: validateField('quantity_quintals', quantity_quintals),
+                        }))
+                      }
+                    }}
+                    aria-invalid={Boolean(validationErrors.quantity_quintals)}
+                    aria-describedby={validationErrors.quantity_quintals ? 'market-quantity-error' : undefined}
                     className="w-full px-4 py-3 rounded-2xl bg-brand-50 border border-brand-100 text-sm text-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400 transition"
                   />
+                  {validationErrors.quantity_quintals && <p id="market-quantity-error" className="mt-1 text-xs font-medium text-red-600">{validationErrors.quantity_quintals}</p>}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-brand-800 mb-1.5">{t.market.pricePerQuintal}</label>
@@ -283,9 +350,21 @@ export default function MarketTab({ t }) {
                     min="0.01"
                     step="0.01"
                     value={form.price_per_quintal}
-                    onChange={(e) => setForm({ ...form, price_per_quintal: e.target.value })}
+                    onChange={(e) => {
+                      const price_per_quintal = e.target.value
+                      setForm({ ...form, price_per_quintal })
+                      if (validationErrors.price_per_quintal) {
+                        setValidationErrors((prev) => ({
+                          ...prev,
+                          price_per_quintal: validateField('price_per_quintal', price_per_quintal),
+                        }))
+                      }
+                    }}
+                    aria-invalid={Boolean(validationErrors.price_per_quintal)}
+                    aria-describedby={validationErrors.price_per_quintal ? 'market-price-error' : undefined}
                     className="w-full px-4 py-3 rounded-2xl bg-brand-50 border border-brand-100 text-sm text-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400 transition"
                   />
+                  {validationErrors.price_per_quintal && <p id="market-price-error" className="mt-1 text-xs font-medium text-red-600">{validationErrors.price_per_quintal}</p>}
                 </div>
               </div>
               <div>
@@ -294,19 +373,43 @@ export default function MarketTab({ t }) {
                   type="text"
                   required
                   value={form.village}
-                  onChange={(e) => setForm({ ...form, village: e.target.value })}
+                  onChange={(e) => {
+                    const village = e.target.value.replace(/[^\p{L}\s]/gu, '')
+                    setForm({ ...form, village })
+                    if (validationErrors.village) {
+                      setValidationErrors((prev) => ({ ...prev, village: validateField('village', village) }))
+                    }
+                  }}
+                  aria-invalid={Boolean(validationErrors.village)}
+                  aria-describedby={validationErrors.village ? 'market-village-error' : undefined}
                   className="w-full px-4 py-3 rounded-2xl bg-brand-50 border border-brand-100 text-sm text-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400 transition"
                 />
+                {validationErrors.village && <p id="market-village-error" className="mt-1 text-xs font-medium text-red-600">{validationErrors.village}</p>}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-brand-800 mb-1.5">{t.market.contactNumber}</label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="[6-9][0-9]{9}"
                   required
                   value={form.contact_number}
-                  onChange={(e) => setForm({ ...form, contact_number: e.target.value })}
+                  onChange={(e) => {
+                    const contact_number = e.target.value.replace(/\D/g, '').slice(0, 10)
+                    setForm({ ...form, contact_number })
+                    if (validationErrors.contact_number) {
+                      setValidationErrors((prev) => ({
+                        ...prev,
+                        contact_number: validateField('contact_number', contact_number),
+                      }))
+                    }
+                  }}
+                  aria-invalid={Boolean(validationErrors.contact_number)}
+                  aria-describedby={validationErrors.contact_number ? 'market-contact-error' : undefined}
                   className="w-full px-4 py-3 rounded-2xl bg-brand-50 border border-brand-100 text-sm text-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400 transition"
                 />
+                {validationErrors.contact_number && <p id="market-contact-error" className="mt-1 text-xs font-medium text-red-600">{validationErrors.contact_number}</p>}
               </div>
               {formError && <p className="text-xs font-medium text-red-600">{t.market.saveError}</p>}
               <div className="flex gap-3 pt-1">
