@@ -7,6 +7,7 @@ import WeatherTab from './tabs/WeatherTab'
 import MarketTab from './tabs/MarketTab'
 import FinanceTab from './tabs/FinanceTab'
 import CropPlannerTab from './tabs/CropPlannerTab'
+import DiseaseCheckTab from './tabs/DiseaseCheckTab'
 import PlaceholderTab from './tabs/PlaceholderTab'
 
 export default function App() {
@@ -103,6 +104,9 @@ export default function App() {
           onGoHome={() => setActive('home')}
         />
       )
+    }
+    if (active === 'disease') {
+      return <DiseaseCheckTab t={t} lang={lang} />
     }
     if (active === 'weather') {
       return <WeatherTab t={t} lang={lang} />
