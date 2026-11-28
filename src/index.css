@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-brand-50 text-brand-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Smooth scroll for tab content */
+* {
+  -webkit-overflow-scrolling: touch;
+}
