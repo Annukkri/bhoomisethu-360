@@ -6,6 +6,7 @@ import HomeTab from './tabs/HomeTab'
 import WeatherTab from './tabs/WeatherTab'
 import MarketTab from './tabs/MarketTab'
 import FinanceTab from './tabs/FinanceTab'
+import CropPlannerTab from './tabs/CropPlannerTab'
 import PlaceholderTab from './tabs/PlaceholderTab'
 
 export default function App() {
@@ -89,6 +90,17 @@ export default function App() {
           onSave={saveFarm}
           shortcuts={shortcuts}
           onShortcut={(id) => setActive(id)}
+        />
+      )
+    }
+    if (active === 'planner') {
+      return (
+        <CropPlannerTab
+          t={t}
+          lang={lang}
+          farm={farm}
+          loadingFarm={loading}
+          onGoHome={() => setActive('home')}
         />
       )
     }
