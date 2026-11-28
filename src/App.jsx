@@ -5,6 +5,7 @@ import { Home, Sprout, Leaf, Cloud, Store, Wallet, Languages, Loader2, AlertTria
 import HomeTab from './tabs/HomeTab'
 import WeatherTab from './tabs/WeatherTab'
 import MarketTab from './tabs/MarketTab'
+import FinanceTab from './tabs/FinanceTab'
 import PlaceholderTab from './tabs/PlaceholderTab'
 
 export default function App() {
@@ -96,6 +97,9 @@ export default function App() {
     }
     if (active === 'market') {
       return <MarketTab t={t} />
+    }
+    if (active === 'finance') {
+      return <FinanceTab t={t} />
     }
     const tab = tabs.find((x) => x.id === active)
     return <PlaceholderTab t={t} label={tab.label} icon={tab.icon} />
