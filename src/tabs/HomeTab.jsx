@@ -1,6 +1,11 @@
-import { MapPin, Ruler, Layers, Droplets, Sprout, ChevronRight, Loader2, AlertTriangle, House } from 'lucide-react'
+import { useState } from 'react'
+import { MapPin, Ruler, Layers, Droplets, Sprout, ChevronRight, Loader2, AlertTriangle, House, Pencil, CheckCircle } from 'lucide-react'
+import EditFarmProfile from './EditFarmProfile'
 
-export default function HomeTab({ t, farm, loading, error, onRetry, shortcuts, onShortcut }) {
+export default function HomeTab({ t, farm, loading, error, onRetry, onSave, shortcuts, onShortcut }) {
+  const [editing, setEditing] = useState(false)
+  const [success, setSuccess] = useState(false)
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-full px-6 text-brand-700">
@@ -43,17 +48,41 @@ export default function HomeTab({ t, farm, loading, error, onRetry, shortcuts, o
     { icon: Sprout, label: t.home.currentCrop, value: farm.current_crop },
   ]
 
+  async function handleSave(updates) {
+    await onSave(updates)
+    setEditing(false)
+    setSuccess(true)
+    setTimeout(() => setSuccess(false), 3000)
+  }
+
   return (
     <div className="px-4 py-4 space-y-4">
+      {/* Success banner */}
+      {success && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-3 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow-lg shadow-brand-600/30 animate-[fadeIn_0.2s_ease-out]">
+          <CheckCircle className="w-4 h-4" />
+          {t.home.success}
+        </div>
+      )}
+
       {/* Welcome card */}
       <section className="rounded-3xl bg-gradient-to-br from-brand-500 to-brand-700 text-white p-5 shadow-lg shadow-brand-600/20">
         <div className="flex items-center gap-2 mb-1">
           <Sprout className="w-4 h-4 text-brand-100" />
           <span className="text-xs font-medium text-brand-100">{t.tagline}</span>
         </div>
-        <h2 className="text-2xl font-bold leading-tight">
-          {t.home.welcome}, {farm.farmer_name}
-        </h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-2xl font-bold leading-tight">
+            {t.home.welcome}, {farm.farmer_name}
+          </h2>
+          <button
+            onClick={() => setEditing(true)}
+            className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-xs font-semibold"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            {t.home.editProfile}
+          </button>
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           {details.map(({ icon: Icon, label, value }) => (
             <div key={label} className="bg-white/12 rounded-2xl p-3 backdrop-blur-sm">
@@ -89,6 +118,10 @@ export default function HomeTab({ t, farm, loading, error, onRetry, shortcuts, o
           })}
         </div>
       </section>
+
+      {editing && (
+        <EditFarmProfile t={t} farm={farm} onSave={handleSave} onClose={() => setEditing(false)} />
+      )}
     </div>
   )
 }

@@ -32,6 +32,27 @@ export default function App() {
     setLoading(false)
   }
 
+  async function saveFarm(updates) {
+    if (!farm?.id) throw new Error('No farm to update')
+    const { data, error } = await supabase
+      .from('farm_profiles')
+      .update({
+        farmer_name: updates.farmer_name,
+        village: updates.village,
+        district: updates.district,
+        land_acres: updates.land_acres,
+        soil_type: updates.soil_type,
+        water_source: updates.water_source,
+        current_crop: updates.current_crop,
+      })
+      .eq('id', farm.id)
+      .select()
+      .single()
+    if (error) throw error
+    setFarm(data)
+    return data
+  }
+
   useEffect(() => {
     loadFarm()
   }, [])
@@ -62,6 +83,7 @@ export default function App() {
           loading={loading}
           error={error}
           onRetry={loadFarm}
+          onSave={saveFarm}
           shortcuts={shortcuts}
           onShortcut={(id) => setActive(id)}
         />
