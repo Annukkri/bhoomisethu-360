@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import { STRINGS } from './i18n'
 import { Home, Sprout, Leaf, Cloud, Store, Wallet, Languages, Loader2, AlertTriangle } from 'lucide-react'
 import HomeTab from './tabs/HomeTab'
+import WeatherTab from './tabs/WeatherTab'
 import PlaceholderTab from './tabs/PlaceholderTab'
 
 export default function App() {
@@ -88,6 +89,9 @@ export default function App() {
           onShortcut={(id) => setActive(id)}
         />
       )
+    }
+    if (active === 'weather') {
+      return <WeatherTab t={t} lang={lang} />
     }
     const tab = tabs.find((x) => x.id === active)
     return <PlaceholderTab t={t} label={tab.label} icon={tab.icon} />
