@@ -178,9 +178,9 @@ function analyzeImagePixels(dataUrl) {
         if (r > 242 && g > 242 && b > 242) continue
         total++
 
-        if (r < 75 && g < 75 && b < 75) {
+      if (r < 95 && g < 85 && b < 80) {
           darkSpotPx++
-        } else if (r > 135 && g > 70 && g < 155 && b < 95 && r > g + 25) {
+        } else if (r > 85 && r > g + 14 && g > b - 5 && r < 185) {
           rustPx++
         } else if (r > 195 && g > 195 && b > 195 && Math.abs(r - b) < 22) {
           whitePowderyPx++
@@ -198,13 +198,12 @@ function analyzeImagePixels(dataUrl) {
       const whiteRatio = whitePowderyPx / denom
       const yellowRatio = yellowPx / denom
 
-      // Compute deterministic variation (0-5) from image signature so confidence reflects each image
       const variance = Math.round(((rustRatio + darkRatio + greenRatio) * 100) % 6)
 
-      if (rustRatio > 0.06 || (rustRatio + darkRatio > 0.12 && rustRatio >= darkRatio)) {
-        resolve({ hint: 'rust', confidenceBoost: variance })
-      } else if (darkRatio > 0.06) {
+      if (darkRatio > 0.04) {
         resolve({ hint: 'bacterial spot dark', confidenceBoost: variance })
+      } else if (rustRatio > 0.04) {
+        resolve({ hint: 'rust', confidenceBoost: variance })
       } else if (whiteRatio > 0.14) {
         resolve({ hint: 'powdery mildew white', confidenceBoost: variance })
       } else if (yellowRatio > 0.15) {
